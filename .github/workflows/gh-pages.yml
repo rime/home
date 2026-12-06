@@ -38,23 +38,24 @@ jobs:
           pip install requests tomlkit
           python ./update_weasel_appcast.py
 
-      # 4. 生成 Rime schema 數據
-      - name: Deploy luna pinyin and stroke
-        uses: rimeinn/deploy-schema@master
-        with:
-          user-recipe-list: |-
-            luna-pinyin
-            stroke
-          schema-list: |-
-            luna_pinyin
-            stroke
-
-      # 5. 準備資源目錄
+      # 4. 準備資源目錄
       # Zola 的靜態資源放在 static 目錄下，編譯時會原樣複製到 public
       - name: Prepare static directories
         run: mkdir -p static/online
 
-        # 6. 安裝 fcitx5-rime.js
+      # 5. 使用 rime-cli 製備 Rime 輸入法固件並打包至 static/online/rime.zip
+      - name: Build luna pinyin and stroke
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librime1t64
+          curl -fsSL https://raw.githubusercontent.com/rime/plum/master/rime-install | bash
+          export PATH="$HOME/.rime/bin:$PATH"
+          rime install luna-pinyin stroke
+          rime add luna_pinyin stroke
+          rime build
+          (cd "$HOME/.rime/stage" && zip -r "$GITHUB_WORKSPACE/static/online/rime.zip" build)
+
+      # 6. 安裝 fcitx5-rime.js
       - name: Install fcitx5-rime.js
         run: |
           wget -P /tmp https://github.com/rimeinn/fcitx5-rime.js/releases/download/0.4.0/fcitx5-rime.tgz
@@ -63,24 +64,18 @@ jobs:
           cp -r /tmp/package/dist/* static/online/
           rm -f static/online/Fcitx5.d.ts
 
-      # 7. 移動 schema 構建產物
-      - name: Move schema artifact
-        run: |
-          # 將上一步生成的 zip 移動到 static/online
-          mv /tmp/deploy-schema/artifact.zip static/online/rime.zip
-
-      # 8. 構建網站
+      # 7. 構建網站
       - name: Build Site
         run: zola build
 
-      # 9. 上傳構建產物
+      # 8. 上傳構建產物
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
           name: public
           path: ./public
 
-      # 10. 部署到 GitHub Pages
+      # 9. 部署到 GitHub Pages
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
         if: ${{ github.ref == 'refs/heads/master' }}
