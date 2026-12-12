@@ -117,12 +117,12 @@ if 'release_json' in locals() or 'release_json' in globals():
     match = re.search(r'(\d+\.\d+\.\d+)', changelog_txt)
     if not match:
         print("No version number found in CHANGELOG.md")
-        exit(0)
+        exit(1)
     changelog_version = match.group(1)
 
     if changelog_version != release_json['tag_name']:
         print("latest version in CHANGELOG.md is not released yet")
-        exit(0)
+        exit(1)
     # version tag in CHANGELOG.md has been released
     print("latest version in CHANGELOG.md has been released")
     changelog_updated_time = format_time(release_json['published_at'], "%Y-%m-%d %H:%M:%S")
@@ -140,7 +140,7 @@ if 'release_json' in locals() or 'release_json' in globals():
         doc = tomlkit.parse(f.read())
     if "weasel" not in doc:
         print("錯誤: 找不到 [weasel] 區塊")
-        exit(0)
+        exit(1)
     new_version = release_json['tag_name']
     print(f"當前版本: {doc['weasel']['version']} -> 更新爲: {new_version}")
     doc["weasel"]["version"] = new_version
