@@ -20,7 +20,7 @@ tags = ["plum", "rime-cli", "工具", "作品", "R2ime"]
 相比早期的 bash 腳本，`rime-cli` 徹底革新架構：
 
 - **Rust 跨平臺代碼/單一二進制程序 + 可複用庫**：命令行工具 `rime` 與核心庫 `rime-plum` 分層解耦。`rime-plum` 不依賴終端界面、外部腳本運行時環境，日後爲桌面或網頁端打造圖形化配方管理界面時，可直接將其作爲後端程序複用——這回真是「事半功倍」。
-- **聲明式配方、本機環境隔離**：可分享的配方說明書 `recipe.toml` 與配方名錄 `catalog.toml` 純粹描述配方依賴、參數與補丁步驟；本機路徑與前端偏好則隔離在 `~/.rime/config.toml`。跨機遷移或分享給他人時絕不會污染對方的本機環境。
+- **聲明式配方、本機環境隔離**：可分享的配方說明書 `recipe.toml` 與配方名錄 `catalog.toml` 純粹描述配方依賴、參數與補丁步驟（詳見 [TOML 格式與選項參考](https://github.com/lotem/rime-cli/blob/master/docs/formats.md)）；本機路徑與前端偏好則隔離在 `~/.rime/config.toml`。跨機遷移或分享給他人時絕不會污染對方的本機環境。
 - **參數化配方**：以清晰的空格傳參語法（如 `rime install :octagram schema=luna_pinyin variant=hant`）取代過去易踩坑的冒號逗號拼串，一鍵掛載語言模型、繪文字等增強功能。
 
 ## 爲現有桌面前端量身打造的「就地部署」
