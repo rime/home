@@ -102,26 +102,94 @@ const notices = [
             { top: "", bottom: "", hanzi: "。" },
         ],
         // 覆寫打字機動畫邏輯，以適應「雙鍵連打」模式
-        customRenderer: async function(container, sequence, sleep) {
+        customRenderer: async function(container, sequence, sleep, preview) {
             await sleep(800);
             for (let item of sequence) {
-                let bufferSpan = $('<span class="rime-preview"></span>');
-                container.append(bufferSpan);
                 // 1. 打出首鈕 (顯示上方鍵面)
-                if(item.top) {
-                    bufferSpan.text(item.top);
+                if (item.top) {
+                    preview.set(item.top);
                     await sleep(200 + Math.random() * 100);
                 }
                 // 2. 打出末鈕 (顯示下方鍵面，此時可能會短暫並存或被字體引擎處理)
-                if(item.bottom) {
-                    bufferSpan.text(item.top + item.bottom);
+                if (item.bottom) {
+                    preview.set(item.top + item.bottom);
                     await sleep(200 + Math.random() * 100);
                 }
-                await sleep(150);
-                bufferSpan.remove(); // 清除鍵面緩衝區
+                if (item.top || item.bottom) {
+                    await sleep(150);
+                    preview.clear(); // 清除鍵面緩衝區
+                }
                 // 3. 輸出最終漢字
                 container.append(document.createTextNode(item.hanzi));
                 await sleep(350);
+            }
+        }
+    },
+    {
+        // 朱邦復先生辭世紀念（倉頡組字模擬）
+        start: '2026/12/25 GMT+0800',
+        length: 7,
+        mode: 'rip-mode cangjie-mode',
+        sequence: [
+            // 格式：{ code: "倉頡碼", steps: "逐鍵首選字", hanzi: "漢字" }
+            { code: "日",       steps: "日",       hanzi: "日" },
+            { code: "月",       steps: "月",       hanzi: "月" },
+            { code: "金",       steps: "金",       hanzi: "金" },
+            { code: "木",       steps: "木",       hanzi: "木" },
+            { code: "水",       steps: "水",       hanzi: "水" },
+            { code: "火",       steps: "火",       hanzi: "火" },
+            { code: "土",       steps: "土",       hanzi: "土" },
+            { hanzi: "，" },
+            { code: "廿",       steps: "廿",       hanzi: "廿" },
+            { code: "田金",     steps: "田四",     hanzi: "四" },
+            { code: "女火弓土", steps: "女給彎紐", hanzi: "紐" },
+            { code: "木竹一中", steps: "木才析析", hanzi: "析" },
+            { code: "廿田中月", steps: "廿曲萬萬", hanzi: "萬" },
+            { code: "竹十",     steps: "竹千",     hanzi: "千" },
+            { code: "十弓木",   steps: "十宆字",   hanzi: "字" },
+            { hanzi: "；" },
+            { code: "人戈日口",   steps: "人伐食倉",   hanzi: "倉" },
+            { code: "土口一月金", steps: "土吉頡頡頡", hanzi: "頡" },
+            { code: "一口尸手火", steps: "一石砸碼碼", hanzi: "碼" },
+            { code: "金戈",       steps: "金公",       hanzi: "公" },
+            { code: "卜口十大日", steps: "卜占計諸諸", hanzi: "諸" },
+            { code: "一大",       steps: "一天",       hanzi: "天" },
+            { code: "一卜",       steps: "一下",       hanzi: "下" },
+            { hanzi: "，" },
+            { code: "日弓一廿", steps: "日門閂開", hanzi: "開" },
+            { code: "中",       steps: "中",       hanzi: "中" },
+            { code: "卜大",     steps: "卜文",     hanzi: "文" },
+            { code: "一月田山", steps: "一而雷電", hanzi: "電" },
+            { code: "月女女田", steps: "月妥腦腦", hanzi: "腦" },
+            { code: "戈弓人",   steps: "戈冖之",   hanzi: "之" },
+            { code: "竹土竹山", steps: "竹壬先先", hanzi: "先" },
+            { hanzi: "。" },
+        ],
+        // 覆寫打字機動畫邏輯，模擬倉頡逐碼累加時待選字逐步變化的組字過程
+        customRenderer: async function(container, sequence, sleep, preview) {
+            await sleep(800);
+            for (let item of sequence) {
+                if (!item.code) {
+                    container.append(document.createTextNode(item.hanzi));
+                    await sleep(380);
+                    continue;
+                }
+                let radicals = Array.from(item.code);
+                let candidates = Array.from(item.steps || '');
+                let prefix = '';
+                for (let i = 0; i < radicals.length; i++) {
+                    prefix += radicals[i];
+                    let cand = candidates[i] || item.hanzi;
+                    preview.set([
+                        document.createTextNode(cand),
+                        $('<span class="cangjie-code"></span>').text(prefix)
+                    ]);
+                    await sleep(220 + Math.random() * 80);
+                }
+                await sleep(160);
+                preview.clear();
+                container.append(document.createTextNode(item.hanzi));
+                await sleep(220);
             }
         }
     },
@@ -152,27 +220,65 @@ const notices = [
             noticeContainer.addClass('typewriter-mode');
 
             let typeWriterSpan = $('<span id="rime-typewriter"></span>');
+            let caretAnchor = $('<span class="rime-caret-anchor"></span>');
+            let preeditSpan = $('<span class="rime-preedit"></span>');
+            let previewSpan = $('<span class="rime-preview"></span>');
             let cursorSpan = $('<span class="notice-cursor">‸</span>');
 
-            noticeContainer.append(typeWriterSpan).append(cursorSpan);
+            preeditSpan.append(previewSpan).append(cursorSpan);
+            caretAnchor.append(preeditSpan);
+            noticeContainer.append(typeWriterSpan).append(caretAnchor);
+
+            // 若窄屏下預編輯區即將超出容器右緣，則暫移至當前行下方並靠右對齊，不推動上方居中正文
+            function updatePreeditLayout() {
+                preeditSpan.css('transform', '');
+                if (!previewSpan.text()) return;
+                let anchorLeft = caretAnchor[0].getBoundingClientRect().left;
+                let preeditWidth = preeditSpan[0].getBoundingClientRect().width;
+                let limitRight = parentHeader[0].getBoundingClientRect().right - 12;
+                let overflow = anchorLeft + preeditWidth - limitRight;
+                if (overflow > 0) {
+                    preeditSpan.css('transform', 'translate(' + (-overflow) + 'px, 1.35em)');
+                }
+            }
+
+            let preview = {
+                set: function(content) {
+                    if (typeof content === 'string') {
+                        previewSpan.text(content);
+                    } else {
+                        previewSpan.empty();
+                        if (Array.isArray(content)) {
+                            for (let node of content) previewSpan.append(node);
+                        } else if (content) {
+                            previewSpan.append(content);
+                        }
+                    }
+                    updatePreeditLayout();
+                },
+                clear: function() {
+                    previewSpan.empty();
+                    updatePreeditLayout();
+                }
+            };
 
             let container = typeWriterSpan;
             // 如果有自定義渲染器，就交給它處理
             if (entry.customRenderer) {
-                entry.customRenderer(container, entry.sequence, sleep);
+                entry.customRenderer(container, entry.sequence, sleep, preview);
             } else {
                 // 默認打字動畫
                 async function startTyping() {
                     await sleep(800);
                     for (let item of entry.sequence) {
-                        let bufferSpan = $('<span class="rime-preview"></span>');
-                        container.append(bufferSpan);
+                        let buffer = '';
                         for (let char of item.pinyin) {
-                            bufferSpan.text(bufferSpan.text() + char);
+                            buffer += char;
+                            preview.set(buffer);
                             await sleep(80 + Math.random() * 50);
                         }
                         await sleep(200);
-                        bufferSpan.remove();
+                        preview.clear();
                         container.append(document.createTextNode(item.hanzi));
                         await sleep(300);
                     }

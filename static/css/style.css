@@ -385,6 +385,7 @@ img {
   background-repeat: no-repeat;
   background-size: auto 380px;
   background-position: center 40px;
+  overflow-x: hidden;
 }
 
 .no-svg .front-matter {
@@ -433,6 +434,16 @@ body.mingkwai-mode .typewriter-mode .rime-preview {
   font-feature-settings: "ccmp" 1, "liga" 1; /* 啟動鍵面字魔法的關鍵 */
 }
 
+/* 倉頡組字預編輯區：獨立成塊避免下劃線貫穿空隙，並微調與待選字字腳對齊 */
+body.cangjie-mode .typewriter-mode .cangjie-code {
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.8em;
+  opacity: 0.75;
+  vertical-align: baseline;
+  transform: translateY(0.024em);
+}
+
 /* 基礎容器樣式 */
 .front-matter .notice {
   font-family: inherit;
@@ -468,6 +479,23 @@ body.mingkwai-mode .typewriter-mode .rime-preview {
   font-family: "Consolas", "Monaco", "Courier New", monospace; /* 切換為代碼字體 */
   font-size: 1.8em; /* 放大字號 */
   line-height: 1.4;
+  box-sizing: border-box;
+  padding: 0 min(7.5em, 14vw); /* 左右對稱留白，便於右側附掛輸入碼與光標 */
+}
+
+/* 光標與預編輯區零寬錨點：緊貼正文右側，不佔佈局寬度，輸入碼伸縮不推動居中正文 */
+.rime-caret-anchor {
+  display: inline-block;
+  width: 0;
+  overflow: visible;
+  white-space: pre;
+  vertical-align: baseline;
+  text-align: left;
+}
+
+.rime-preedit {
+  display: inline-block;
+  vertical-align: baseline;
 }
 
 /* 平日隱藏 */
@@ -518,6 +546,7 @@ body.mingkwai-mode .typewriter-mode .rime-preview {
   /* 打字機模式手機字號 */
   .front-matter .notice.typewriter-mode {
     font-size: 1.5em;
+    padding: 0 1em;
   }
 
   .strudel-frame {
