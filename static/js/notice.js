@@ -219,15 +219,18 @@ const notices = [
         if (entry.sequence) {
             noticeContainer.addClass('typewriter-mode');
 
+            let stageSpan = $('<span class="rime-typewriter-stage" role="button" tabindex="-1" aria-label="重放打字動畫"></span>');
             let typeWriterSpan = $('<span id="rime-typewriter"></span>');
             let caretAnchor = $('<span class="rime-caret-anchor"></span>');
             let preeditSpan = $('<span class="rime-preedit"></span>');
             let previewSpan = $('<span class="rime-preview"></span>');
             let cursorSpan = $('<span class="notice-cursor">‸</span>');
+            let replayIcon = $('<i class="fa fa-repeat notice-replay" aria-hidden="true"></i>');
 
-            preeditSpan.append(previewSpan).append(cursorSpan);
+            preeditSpan.append(previewSpan).append(cursorSpan).append(replayIcon);
             caretAnchor.append(preeditSpan);
-            noticeContainer.append(typeWriterSpan).append(caretAnchor);
+            stageSpan.append(typeWriterSpan).append(caretAnchor);
+            noticeContainer.append(stageSpan);
 
             // 若窄屏下預編輯區即將超出容器右緣，則暫移至當前行下方並靠右對齊，不推動上方居中正文
             function updatePreeditLayout() {
@@ -263,28 +266,75 @@ const notices = [
             };
 
             let container = typeWriterSpan;
-            // 如果有自定義渲染器，就交給它處理
-            if (entry.customRenderer) {
-                entry.customRenderer(container, entry.sequence, sleep, preview);
-            } else {
-                // 默認打字動畫
-                async function startTyping() {
-                    await sleep(800);
-                    for (let item of entry.sequence) {
-                        let buffer = '';
-                        for (let char of item.pinyin) {
-                            buffer += char;
-                            preview.set(buffer);
-                            await sleep(80 + Math.random() * 50);
-                        }
-                        await sleep(200);
-                        preview.clear();
-                        container.append(document.createTextNode(item.hanzi));
-                        await sleep(300);
+            let activeRunId = 0;
+            let isPlaying = false;
+            const CANCELLED = Symbol('cancelled');
+
+            async function defaultRenderer(container, sequence, runSleep, preview) {
+                await runSleep(800);
+                for (let item of sequence) {
+                    let buffer = '';
+                    for (let char of item.pinyin) {
+                        buffer += char;
+                        preview.set(buffer);
+                        await runSleep(80 + Math.random() * 50);
                     }
+                    await runSleep(200);
+                    preview.clear();
+                    container.append(document.createTextNode(item.hanzi));
+                    await runSleep(300);
                 }
-                startTyping();
             }
+
+            async function play(isReplay) {
+                let runId = ++activeRunId;
+                isPlaying = true;
+                stageSpan.removeClass('is-finished').removeAttr('title').attr('tabindex', '-1');
+
+                let firstSleep = true;
+                const runSleep = async (ms) => {
+                    let delay = (isReplay && firstSleep) ? Math.min(ms, 250) : ms;
+                    firstSleep = false;
+                    await sleep(delay);
+                    if (runId !== activeRunId) throw CANCELLED;
+                };
+
+                try {
+                    if (isReplay) {
+                        typeWriterSpan.addClass('is-fading');
+                        await sleep(180);
+                        if (runId !== activeRunId) return;
+                        typeWriterSpan.empty().removeClass('is-fading');
+                        preview.clear();
+                    }
+                    let renderer = entry.customRenderer || defaultRenderer;
+                    await renderer(container, entry.sequence, runSleep, preview);
+                    if (runId === activeRunId) {
+                        isPlaying = false;
+                        stageSpan.addClass('is-finished').attr({
+                            'title': '點擊重放',
+                            'tabindex': '0'
+                        });
+                    }
+                } catch (err) {
+                    if (err !== CANCELLED) throw err;
+                }
+            }
+
+            function triggerReplay() {
+                if (isPlaying) return;
+                play(true);
+            }
+
+            stageSpan.on('click', triggerReplay);
+            stageSpan.on('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerReplay();
+                }
+            });
+
+            play(false);
         }
         // === B. 普通文字模式 ===
         else if (entry.notice) {

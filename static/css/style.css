@@ -515,6 +515,61 @@ body.cangjie-mode .typewriter-mode .cangjie-code {
   vertical-align: baseline;
 }
 
+/* 打字機重放交互：播畢後光標化爲極簡重放圖標，附於零寬錨點不推動居中 */
+.rime-typewriter-stage {
+  display: inline;
+  outline: none;
+}
+
+.rime-typewriter-stage.is-finished {
+  cursor: pointer;
+}
+
+.rime-typewriter-stage:focus-visible {
+  outline: 1px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: 6px;
+  border-radius: 3px;
+}
+
+#rime-typewriter {
+  transition: opacity 0.18s ease;
+}
+
+#rime-typewriter.is-fading {
+  opacity: 0;
+}
+
+.notice-replay {
+  display: none;
+  margin-left: 0.35em;
+  font-size: 0.62em;
+  position: relative;
+  top: -0.06em;
+  opacity: 0.45;
+  vertical-align: baseline;
+  transition: opacity 0.25s ease, transform 0.35s ease;
+}
+
+.rime-typewriter-stage.is-finished .notice-cursor {
+  display: none;
+}
+
+.rime-typewriter-stage.is-finished .notice-replay {
+  display: inline-block;
+  animation: replayFadeIn 0.35s ease;
+}
+
+.rime-typewriter-stage.is-finished:hover .notice-replay,
+.rime-typewriter-stage.is-finished:focus-visible .notice-replay {
+  opacity: 0.95;
+  transform: rotate(90deg);
+}
+
+@keyframes replayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 0.45; }
+}
+
 /* 拼音預編輯區 */
 .rime-preview {
     text-decoration: underline;
